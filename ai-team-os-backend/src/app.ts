@@ -2,6 +2,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { prisma } from "./config/database.js";
+import { registerJwt } from "./plugins/jwt.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 
 export async function buildApp() {
@@ -13,6 +14,7 @@ export async function buildApp() {
   await app.register(cors, {
     origin: true,
   });
+  await registerJwt(app);
 
   // Health check
   app.get("/health", async () => {

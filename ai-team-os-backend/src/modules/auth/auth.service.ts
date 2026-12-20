@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
 import { AppError } from "../../utils/app-error.js";
-import type { RegisterInput } from "./auth.schema.js";
+import type { LoginInput, RegisterInput } from "./auth.schema.js";
 
 const SALT_ROUNDS = 10;
 
@@ -54,4 +54,45 @@ export async function registerUser(input: RegisterInput): Promise<PublicUser> {
 
     throw error;
   }
+}
+
+export async function verifyUserCredentials(
+  input: LoginInput,
+): Promise<PublicUser> {
+  const user = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: {
+      ...publicUserSelect,
+      passwordHash: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const isPasswordValid = await bcrypt.compare(
+    input.password,
+    user.passwordHash,
+  );
+
+  if (!isPasswordValid) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const { passwordHash: _passwordHash, ...publicUser } = user;
+  return publicUser;
+}
+
+export async function getUserById(userId: string): Promise<PublicUser> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: publicUserSelect,
+  });
+
+  if (!user) {
+    throw new AppError("User not found", 404);
+  }
+
+  return user;
 }
