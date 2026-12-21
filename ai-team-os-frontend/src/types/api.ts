@@ -64,3 +64,60 @@ export interface LogoutResponse {
   success: true;
   message: string;
 }
+
+export type WorkspaceRole = "OWNER" | "ADMIN" | "MANAGER" | "MEMBER" | "GUEST";
+export type InvitationStatus = "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+
+export interface OrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  ownerId: string;
+  createdAt: string;
+  _count?: {
+    workspaces: number;
+  };
+}
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  slug: string;
+  organizationId: string;
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  role: WorkspaceRole;
+  memberCount: number;
+  joinedAt: string;
+  createdAt: string;
+}
+
+export interface WorkspaceMemberItem {
+  id: string;
+  role: WorkspaceRole;
+  joinedAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+export interface WorkspaceInvitationItem {
+  id: string;
+  workspaceId: string;
+  email: string;
+  role: WorkspaceRole;
+  token: string;
+  status: InvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+  invitedBy: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}

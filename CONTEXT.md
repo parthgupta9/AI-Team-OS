@@ -1,0 +1,98 @@
+# AI Team OS — Persistent Project Context
+
+> Keep this file updated at the end of each completed milestone so any developer or AI assistant has exact, verified context.
+
+## 1. Repository & Stack Overview
+
+- **Workspace Root:** `e:\TeamOs` (git remote: `https://github.com/parthgupta9/AI-Team-OS.git`)
+- **Architecture:** Modular Monolith backend + Next.js App Router frontend (separate directories, not a monorepo).
+- **Backend (`ai-team-os-backend/`):**
+  - Node.js `v22`, TypeScript (`NodeNext` ESM — relative TS imports use `.js` extensions), Fastify 5, Zod 4, Prisma 6.19.3 (`provider = "prisma-client"` outputting to `src/generated/prisma/`), `@fastify/jwt`, `bcryptjs`, `ioredis`.
+- **Frontend (`ai-team-os-frontend/`):**
+  - Next.js 16.5.3 (App Router, `src/`), React 19, TypeScript, Tailwind CSS v4.
+- **Local Infrastructure (`ai-team-os-backend/docker-compose.yml`):**
+  - PostgreSQL 16 (`ai-team-os-postgres`, `127.0.0.1:5432`, db `ai_team_os`)
+  - Redis 7 (`ai-team-os-redis`, `127.0.0.1:6379`, AOF enabled)
+
+---
+
+## 2. Implemented Phases & Current State
+
+### Phase 1 — Backend Foundation (Complete)
+- `src/app.ts` — Fastify app with `@fastify/cors`, `@fastify/jwt`, health routes, and `/api/v1/*` modules.
+- `src/server.ts` — Loads `.env` (`dotenv/config`), listens on `PORT` (default `5000`), gracefully disconnects Prisma & Redis on `SIGINT`/`SIGTERM`.
+- `src/config/database.ts` — Singleton `PrismaClient` (`globalThis` cached in dev).
+- `src/config/redis.ts` — Singleton `ioredis` client (`REDIS_URL`).
+- Health endpoints: `GET /health`, `GET /health/db`, `GET /health/redis`.
+
+### Phase 2 — Authentication & User Management (Complete)
+- `prisma/schema.prisma`: `User` (`users` table) with migration `20261220103815_init_users`.
+- `src/plugins/jwt.ts`: Registers `@fastify/jwt` (`1d` expiry, requires `JWT_SECRET` >= 32 chars) and types `request.user` (`{ sub, email, jti }`).
+- `src/middleware/authenticate.ts`: Verifies JWT and checks Redis revocation (`revoked_jwt:<jti>`).
+- `src/modules/auth/`:
+  - `POST /api/v1/auth/register` — Zod v4 validation (`z.string().trim().toLowerCase().pipe(z.email())`), `bcryptjs` hashing, duplicate check (`409`).
+  - `POST /api/v1/auth/login` — Credential verification, signs JWT with `jti`.
+  - `GET /api/v1/auth/me` — Protected (`authenticate`).
+  - `POST /api/v1/auth/logout` — Protected (`authenticate`), revokes JWT `jti` in Redis with remaining `exp` TTL.
+
+### Phase 3 — Organizations, Workspaces & Multi-Tenant RBAC (Complete)
+- `prisma/schema.prisma` (migration `20261221133214_add_organizations_workspaces`):
+  - `Organization` (`organizations`)
+  - `Workspace` (`workspaces`, `@@unique([organizationId, slug])`)
+  - `WorkspaceMember` (`workspace_members`, `WorkspaceRole`: `OWNER > ADMIN > MANAGER > MEMBER > GUEST`)
+  - `WorkspaceInvitation` (`workspace_invitations`, `InvitationStatus`: `PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED`)
+- `src/middleware/require-workspace-role.ts`: Tenant isolation + RBAC guard (`requireWorkspaceRole(minRole)`), attaches `request.workspaceMember`.
+- `src/modules/organizations/`:
+  - `POST /api/v1/organizations` — Atomically creates Organization + initial Workspace + `OWNER` membership in `prisma.$transaction`.
+  - `GET /api/v1/organizations`
+- `src/modules/workspaces/`:
+  - `POST /api/v1/workspaces`, `GET /api/v1/workspaces`, `GET /api/v1/workspaces/:workspaceId`
+  - `GET /api/v1/workspaces/:workspaceId/members`, `PATCH /api/v1/workspaces/:workspaceId/members/:memberId`, `DELETE /api/v1/workspaces/:workspaceId/members/:memberId`
+  - `GET/POST /api/v1/workspaces/:workspaceId/invitations`, `DELETE /api/v1/workspaces/:workspaceId/invitations/:invitationId`, `POST /api/v1/workspaces/invitations/:token/accept`
+
+### Frontend App (`ai-team-os-frontend/`) (Complete for Phases 1–3)
+- `/` (`src/app/page.tsx`) — SaaS landing page, platform module cards, live API/PostgreSQL/Redis status (`SystemStatusBadge.tsx`).
+- `/register` (`src/app/register/page.tsx`) & `/login` (`src/app/login/page.tsx`) — Dedicated auth pages using `AuthShell.tsx`.
+- `/dashboard` (`src/app/dashboard/page.tsx`) — App shell with persistent sidebar (`AppShell.tsx`), workspace switcher, summary cards, organization/workspace creator, and invite acceptance (`WorkspaceHub.tsx`).
+- `/workspaces/[workspaceId]` (`src/app/workspaces/[workspaceId]/page.tsx`) — Workspace view inside `AppShell` with member role management and invitation creation/revocation (`WorkspaceDetailView.tsx`).
+
+---
+
+## 3. Running Locally (Windows PowerShell)
+
+1. Start **Docker Desktop**, then start Postgres & Redis:
+   ```powershell
+   cd e:\TeamOs\ai-team-os-backend
+   docker compose up -d
+   ```
+2. Start Backend (`http://localhost:5000`):
+   ```powershell
+   cd e:\TeamOs\ai-team-os-backend
+   npm run dev
+   ```
+3. Start Frontend (`http://localhost:3000`):
+   ```powershell
+   cd e:\TeamOs\ai-team-os-frontend
+   npm run dev
+   ```
+
+### Important Engineering Notes
+- **Prisma Client:** If `npx prisma generate` hits `EPERM` on `query_engine-windows.dll.node`, stop `npm run dev` first (`Ctrl+C`).
+- **Zod v4:** Always trim/lowercase before `z.email()` using `z.string().trim().toLowerCase().pipe(z.email(...))`.
+- **Secrets:** Never commit `.env` or `.env.local`. Document keys in `.env.example`.
+- **Non-negotiable Rules:** Keep Node.js + Fastify (no NestJS), keep separate backend/frontend directories, enforce `requireWorkspaceRole` on all workspace-scoped routes, and test each milestone before moving on.
+
+---
+
+## 4. Upcoming Roadmap
+
+- **Phase 4:** Project & Task Management (Projects, Tasks, Statuses/Kanban, Assignments, Priorities, Due Dates, Comments, Activity History)
+- **Phase 5:** Real-Time Communication (Socket.IO, Channels, DMs, Presence, Redis Adapter)
+- **Phase 6:** Notifications & Background Jobs (BullMQ, Workers, Email/In-App Notifications)
+- **Phase 7:** Full Frontend Integration Polish
+- **Phase 8:** AI Integration (LLM APIs, Structured Outputs, Tool Calling, Streaming)
+- **Phase 9:** AI Agents & LangGraph.js (Graph Execution, Human-in-the-Loop Approvals)
+- **Phase 10:** Knowledge Management & RAG (S3, Chunking, Embeddings, `pgvector`)
+- **Phase 11:** Meetings & Collaboration (LiveKit, Transcription, AI Action Items)
+- **Phase 12:** Workflow Automation
+- **Phase 13:** Production Readiness & AWS/Docker Deployment

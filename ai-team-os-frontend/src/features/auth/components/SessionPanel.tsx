@@ -1,21 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppShell } from "@/components/AppShell";
 import { clearAccessToken, getAccessToken } from "@/lib/auth-storage";
-import { getCurrentUser, logoutUser } from "@/services/auth.service";
-import type { PublicUser } from "@/types/api";
+import { getCurrentUser } from "@/services/auth.service";
+import { listWorkspaces } from "@/services/workspace.service";
+import { WorkspaceHub } from "@/features/workspace/components/WorkspaceHub";
+import type { PublicUser, WorkspaceSummary } from "@/types/api";
 
 type SessionState =
   | { status: "loading" }
   | { status: "unauthenticated"; reason: string }
-  | { status: "authenticated"; user: PublicUser };
+  | {
+      status: "authenticated";
+      user: PublicUser;
+      workspaces: WorkspaceSummary[];
+    };
 
 export function SessionPanel() {
-  const router = useRouter();
   const [session, setSession] = useState<SessionState>({ status: "loading" });
-  const [signingOut, setSigningOut] = useState(false);
+
+  async function refreshWorkspaces() {
+    const token = getAccessToken();
+    if (!token) return;
+    const wsRes = await listWorkspaces(token);
+    setSession((prev) =>
+      prev.status === "authenticated"
+        ? { ...prev, workspaces: wsRes.data.workspaces }
+        : prev,
+    );
+  }
 
   useEffect(() => {
     let active = true;
@@ -26,7 +41,7 @@ export function SessionPanel() {
         if (active) {
           setSession({
             status: "unauthenticated",
-            reason: "No access token found. Please sign in first.",
+            reason: "Please sign in to open your workspace dashboard.",
           });
         }
       });
@@ -35,17 +50,21 @@ export function SessionPanel() {
       };
     }
 
-    void getCurrentUser(token)
-      .then((response) => {
+    void Promise.all([getCurrentUser(token), listWorkspaces(token)])
+      .then(([meRes, wsRes]) => {
         if (!active) return;
-        setSession({ status: "authenticated", user: response.data.user });
+        setSession({
+          status: "authenticated",
+          user: meRes.data.user,
+          workspaces: wsRes.data.workspaces,
+        });
       })
       .catch(() => {
         if (!active) return;
         clearAccessToken();
         setSession({
           status: "unauthenticated",
-          reason: "Your session is invalid or expired. Please sign in again.",
+          reason: "Your session expired or was revoked. Please sign in again.",
         });
       });
 
@@ -54,91 +73,75 @@ export function SessionPanel() {
     };
   }, []);
 
-  async function handleSignOut() {
-    setSigningOut(true);
-    const token = getAccessToken();
-
-    try {
-      if (token) {
-        await logoutUser(token);
-      }
-    } catch {
-      // Clear local session even if token is already expired or server is unreachable
-    } finally {
-      clearAccessToken();
-      router.push("/login");
-    }
-  }
-
   if (session.status === "loading") {
     return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 text-sm text-zinc-500">
-        Verifying your session with <code className="font-mono">/api/v1/auth/me</code>...
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-black text-sm text-zinc-500">
+        Loading your workspace...
       </div>
     );
   }
 
   if (session.status === "unauthenticated") {
     return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {session.reason}
-        </p>
-        <div className="flex gap-3">
-          <Link
-            href="/login"
-            className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium"
-          >
-            Create account
-          </Link>
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-black px-6">
+        <div className="max-w-md w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4 text-center">
+          <h1 className="text-lg font-semibold">Sign in required</h1>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {session.reason}
+          </p>
+          <div className="flex justify-center gap-3 pt-1">
+            <Link
+              href="/login"
+              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium"
+            >
+              Create account
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const orgCount = new Set(session.workspaces.map((w) => w.organizationId)).size;
+
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <span className="inline-block rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium">
-            JWT Verified via /api/v1/auth/me
-          </span>
-          <h2 className="mt-2 text-xl font-semibold">{session.user.name}</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {session.user.email}
-          </p>
+    <AppShell
+      user={session.user}
+      workspaces={session.workspaces}
+      title="Dashboard"
+      subtitle={`Signed in as ${session.user.name}`}
+    >
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5">
+            <p className="text-xs font-medium text-zinc-500">Organizations</p>
+            <p className="mt-1 text-2xl font-semibold">{orgCount}</p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5">
+            <p className="text-xs font-medium text-zinc-500">Workspaces</p>
+            <p className="mt-1 text-2xl font-semibold">
+              {session.workspaces.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5">
+            <p className="text-xs font-medium text-zinc-500">Session</p>
+            <p className="mt-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+              JWT Active
+            </p>
+          </div>
         </div>
 
-        <button
-          type="button"
-          disabled={signingOut}
-          onClick={() => void handleSignOut()}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:opacity-50 transition-colors cursor-pointer"
-        >
-          {signingOut ? "Signing out..." : "Sign out"}
-        </button>
+        <WorkspaceHub
+          workspaces={session.workspaces}
+          onChanged={() => void refreshWorkspaces()}
+        />
       </div>
-
-      <dl className="grid gap-2 border-t border-zinc-200 dark:border-zinc-800 pt-4 text-xs text-zinc-500">
-        <div className="flex justify-between gap-4">
-          <dt>User ID</dt>
-          <dd className="font-mono text-zinc-800 dark:text-zinc-200">
-            {session.user.id}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt>Joined</dt>
-          <dd className="text-zinc-800 dark:text-zinc-200">
-            {new Date(session.user.createdAt).toLocaleString()}
-          </dd>
-        </div>
-      </dl>
-    </div>
+    </AppShell>
   );
 }
