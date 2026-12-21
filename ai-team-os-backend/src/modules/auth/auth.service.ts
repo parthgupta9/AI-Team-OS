@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../config/database.js";
+import { redis } from "../../config/redis.js";
 import { AppError } from "../../utils/app-error.js";
 import type { LoginInput, RegisterInput } from "./auth.schema.js";
 
@@ -95,4 +96,21 @@ export async function getUserById(userId: string): Promise<PublicUser> {
   }
 
   return user;
+}
+
+const REVOKED_JWT_PREFIX = "revoked_jwt:";
+const DEFAULT_TOKEN_TTL_SECONDS = 60 * 60 * 24;
+
+export async function revokeToken(jti: string, exp?: number): Promise<void> {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const ttlSeconds = exp
+    ? Math.max(1, exp - nowSeconds)
+    : DEFAULT_TOKEN_TTL_SECONDS;
+
+  await redis.set(`${REVOKED_JWT_PREFIX}${jti}`, "1", "EX", ttlSeconds);
+}
+
+export async function isTokenRevoked(jti: string): Promise<boolean> {
+  const exists = await redis.exists(`${REVOKED_JWT_PREFIX}${jti}`);
+  return exists === 1;
 }

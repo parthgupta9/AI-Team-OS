@@ -3,6 +3,7 @@ import type {
   ApiSuccess,
   LoginPayload,
   LoginResponseData,
+  LogoutResponse,
   MeResponseData,
   RegisterPayload,
   RegisterResponseData,
@@ -33,5 +34,12 @@ export function getCurrentUser(
     method: "GET",
     token,
     cache: "no-store",
+  });
+}
+
+export function logoutUser(token: string): Promise<LogoutResponse> {
+  return apiFetch<LogoutResponse>("/api/v1/auth/logout", {
+    method: "POST",
+    token,
   });
 }

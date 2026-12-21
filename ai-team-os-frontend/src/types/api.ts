@@ -30,6 +30,12 @@ export interface DbHealthResponse {
   timestamp: string;
 }
 
+export interface RedisHealthResponse {
+  success: boolean;
+  redis: "connected" | "disconnected" | "unexpected_response";
+  timestamp: string;
+}
+
 export interface RegisterPayload {
   name: string;
   email: string;
@@ -52,4 +58,9 @@ export interface LoginResponseData {
 
 export interface MeResponseData {
   user: PublicUser;
+}
+
+export interface LogoutResponse {
+  success: true;
+  message: string;
 }

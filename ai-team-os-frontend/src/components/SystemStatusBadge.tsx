@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getApiHealth, getDbHealth } from "@/services/health.service";
+import {
+  getApiHealth,
+  getDbHealth,
+  getRedisHealth,
+} from "@/services/health.service";
 
 type StatusState = "checking" | "online" | "offline";
 
 async function fetchStatuses(): Promise<{
   api: StatusState;
   db: StatusState;
+  redis: StatusState;
   checkedAt: string;
 }> {
-  const [apiResult, dbResult] = await Promise.allSettled([
+  const [apiResult, dbResult, redisResult] = await Promise.allSettled([
     getApiHealth(),
     getDbHealth(),
+    getRedisHealth(),
   ]);
 
   return {
@@ -25,6 +31,11 @@ async function fetchStatuses(): Promise<{
       dbResult.value.database === "connected"
         ? "online"
         : "offline",
+    redis:
+      redisResult.status === "fulfilled" &&
+      redisResult.value.redis === "connected"
+        ? "online"
+        : "offline",
     checkedAt: new Date().toLocaleTimeString(),
   };
 }
@@ -32,6 +43,7 @@ async function fetchStatuses(): Promise<{
 export function SystemStatusBadge() {
   const [apiStatus, setApiStatus] = useState<StatusState>("checking");
   const [dbStatus, setDbStatus] = useState<StatusState>("checking");
+  const [redisStatus, setRedisStatus] = useState<StatusState>("checking");
   const [lastChecked, setLastChecked] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +53,7 @@ export function SystemStatusBadge() {
       if (!active) return;
       setApiStatus(result.api);
       setDbStatus(result.db);
+      setRedisStatus(result.redis);
       setLastChecked(result.checkedAt);
     });
 
@@ -52,10 +65,12 @@ export function SystemStatusBadge() {
   async function handleRefresh() {
     setApiStatus("checking");
     setDbStatus("checking");
+    setRedisStatus("checking");
 
     const result = await fetchStatuses();
     setApiStatus(result.api);
     setDbStatus(result.db);
+    setRedisStatus(result.redis);
     setLastChecked(result.checkedAt);
   }
 
@@ -84,6 +99,11 @@ export function SystemStatusBadge() {
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClass(dbStatus)}`}
         >
           PostgreSQL: {dbStatus}
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClass(redisStatus)}`}
+        >
+          Redis: {redisStatus}
         </span>
         {lastChecked && (
           <span className="text-xs text-zinc-500">

@@ -3,8 +3,8 @@ import jwt from "@fastify/jwt";
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
-    payload: { sub: string; email: string };
-    user: { sub: string; email: string };
+    payload: { sub: string; email: string; jti: string };
+    user: { sub: string; email: string; jti: string; exp?: number; iat?: number };
   }
 }
 

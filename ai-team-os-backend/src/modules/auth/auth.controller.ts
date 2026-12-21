@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { AppError } from "../../utils/app-error.js";
@@ -5,6 +6,7 @@ import { loginSchema, registerSchema } from "./auth.schema.js";
 import {
   getUserById,
   registerUser,
+  revokeToken,
   verifyUserCredentials,
 } from "./auth.service.js";
 
@@ -66,6 +68,7 @@ export async function loginController(
     const accessToken = await reply.jwtSign({
       sub: user.id,
       email: user.email,
+      jti: randomUUID(),
     });
 
     return reply.status(200).send({
@@ -113,6 +116,29 @@ export async function meController(
     }
 
     request.log.error(error, "Unexpected error fetching current user");
+
+    return reply.status(500).send({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+export async function logoutController(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  try {
+    if (request.user.jti) {
+      await revokeToken(request.user.jti, request.user.exp);
+    }
+
+    return reply.status(200).send({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch (error) {
+    request.log.error(error, "Unexpected error during logout");
 
     return reply.status(500).send({
       success: false,

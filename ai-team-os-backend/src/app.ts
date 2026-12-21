@@ -2,6 +2,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { prisma } from "./config/database.js";
+import { redis } from "./config/redis.js";
 import { registerJwt } from "./plugins/jwt.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 
@@ -41,6 +42,27 @@ export async function buildApp() {
       return reply.status(503).send({
         success: false,
         database: "disconnected",
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+
+  // Redis health check
+  app.get("/health/redis", async (_request, reply) => {
+    try {
+      const pong = await redis.ping();
+
+      return {
+        success: pong === "PONG",
+        redis: pong === "PONG" ? "connected" : "unexpected_response",
+        timestamp: new Date().toISOString(),
+      };
+    } catch (error) {
+      app.log.error(error, "Redis health check failed");
+
+      return reply.status(503).send({
+        success: false,
+        redis: "disconnected",
         timestamp: new Date().toISOString(),
       });
     }

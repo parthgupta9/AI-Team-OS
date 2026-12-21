@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { clearAccessToken, getAccessToken } from "@/lib/auth-storage";
-import { getCurrentUser } from "@/services/auth.service";
+import { getCurrentUser, logoutUser } from "@/services/auth.service";
 import type { PublicUser } from "@/types/api";
 
 type SessionState =
@@ -15,6 +15,7 @@ type SessionState =
 export function SessionPanel() {
   const router = useRouter();
   const [session, setSession] = useState<SessionState>({ status: "loading" });
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -53,9 +54,20 @@ export function SessionPanel() {
     };
   }, []);
 
-  function handleSignOut() {
-    clearAccessToken();
-    router.push("/login");
+  async function handleSignOut() {
+    setSigningOut(true);
+    const token = getAccessToken();
+
+    try {
+      if (token) {
+        await logoutUser(token);
+      }
+    } catch {
+      // Clear local session even if token is already expired or server is unreachable
+    } finally {
+      clearAccessToken();
+      router.push("/login");
+    }
   }
 
   if (session.status === "loading") {
@@ -105,10 +117,11 @@ export function SessionPanel() {
 
         <button
           type="button"
-          onClick={handleSignOut}
-          className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
+          className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:opacity-50 transition-colors cursor-pointer"
         >
-          Sign out
+          {signingOut ? "Signing out..." : "Sign out"}
         </button>
       </div>
 
