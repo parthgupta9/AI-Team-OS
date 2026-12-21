@@ -121,3 +121,84 @@ export interface WorkspaceInvitationItem {
     email: string;
   };
 }
+
+export type TaskStatus =
+  | "BACKLOG"
+  | "TODO"
+  | "IN_PROGRESS"
+  | "IN_REVIEW"
+  | "DONE";
+
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+
+export interface UserSummary {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface ProjectItem {
+  id: string;
+  workspaceId: string;
+  name: string;
+  key: string;
+  description: string | null;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: UserSummary;
+  _count?: {
+    tasks: number;
+  };
+}
+
+export interface TaskItem {
+  id: string;
+  workspaceId: string;
+  projectId: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  position: number;
+  assigneeId: string | null;
+  reporterId: string;
+  dueDate: string | null;
+  labels: string[];
+  createdAt: string;
+  updatedAt: string;
+  assignee: UserSummary | null;
+  reporter: UserSummary;
+  _count?: {
+    comments: number;
+  };
+}
+
+export interface TaskCommentItem {
+  id: string;
+  taskId: string;
+  authorId: string;
+  content: string;
+  createdAt: string;
+  author: UserSummary;
+}
+
+export interface TaskActivityItem {
+  id: string;
+  taskId: string;
+  actorId: string;
+  action: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  actor: UserSummary;
+}
+
+export interface TaskDetailItem extends TaskItem {
+  project: {
+    id: string;
+    name: string;
+    key: string;
+  };
+  comments: TaskCommentItem[];
+  activities: TaskActivityItem[];
+}

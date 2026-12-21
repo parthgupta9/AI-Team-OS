@@ -17,7 +17,6 @@ interface AppShellProps {
 }
 
 const UPCOMING_NAV_ITEMS = [
-  { label: "Projects & Kanban", phase: "Phase 4" },
   { label: "Team Messaging", phase: "Phase 5" },
   { label: "Docs & Knowledge", phase: "Phase 10" },
   { label: "Meetings", phase: "Phase 11" },
@@ -119,18 +118,33 @@ export function AppShell({
           </Link>
 
           {selectedWorkspaceId && (
-            <Link
-              href={`/workspaces/${selectedWorkspaceId}`}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
-                pathname.startsWith("/workspaces/")
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900"
-              }`}
-            >
-              <span>Team &amp; Settings</span>
-              <span className="text-[10px] opacity-70">Live</span>
-            </Link>
+            <>
+              <Link
+                href={`/workspaces/${selectedWorkspaceId}/projects`}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                  pathname.includes("/projects")
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                }`}
+              >
+                <span>Projects &amp; Kanban</span>
+                <span className="text-[10px] opacity-70">Live</span>
+              </Link>
+
+              <Link
+                href={`/workspaces/${selectedWorkspaceId}`}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                  pathname === `/workspaces/${selectedWorkspaceId}`
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                }`}
+              >
+                <span>Team &amp; Settings</span>
+                <span className="text-[10px] opacity-70">Live</span>
+              </Link>
+            </>
           )}
         </nav>
 

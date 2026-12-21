@@ -50,11 +50,22 @@
   - `GET /api/v1/workspaces/:workspaceId/members`, `PATCH /api/v1/workspaces/:workspaceId/members/:memberId`, `DELETE /api/v1/workspaces/:workspaceId/members/:memberId`
   - `GET/POST /api/v1/workspaces/:workspaceId/invitations`, `DELETE /api/v1/workspaces/:workspaceId/invitations/:invitationId`, `POST /api/v1/workspaces/invitations/:token/accept`
 
-### Frontend App (`ai-team-os-frontend/`) (Complete for Phases 1–3)
+### Frontend App (`ai-team-os-frontend/`) (Complete for Phases 1–4)
 - `/` (`src/app/page.tsx`) — SaaS landing page, platform module cards, live API/PostgreSQL/Redis status (`SystemStatusBadge.tsx`).
 - `/register` (`src/app/register/page.tsx`) & `/login` (`src/app/login/page.tsx`) — Dedicated auth pages using `AuthShell.tsx`.
 - `/dashboard` (`src/app/dashboard/page.tsx`) — App shell with persistent sidebar (`AppShell.tsx`), workspace switcher, summary cards, organization/workspace creator, and invite acceptance (`WorkspaceHub.tsx`).
 - `/workspaces/[workspaceId]` (`src/app/workspaces/[workspaceId]/page.tsx`) — Workspace view inside `AppShell` with member role management and invitation creation/revocation (`WorkspaceDetailView.tsx`).
+- `/workspaces/[workspaceId]/projects` (`src/app/workspaces/[workspaceId]/projects/page.tsx`) — Workspace projects list & creation (`ProjectsListView.tsx`).
+- `/workspaces/[workspaceId]/projects/[projectId]` (`src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx`) — 5-column Kanban board, task creation, status/priority/assignee updates, comments, and activity history (`ProjectKanbanView.tsx`).
+
+### Phase 4 — Project & Task Management (Complete)
+- `prisma/schema.prisma` (migration `20261221143610_add_projects_tasks`):
+  - `Project` (`projects`, unique `[workspaceId, key]`)
+  - `Task` (`tasks`, `TaskStatus`: `BACKLOG | TODO | IN_PROGRESS | IN_REVIEW | DONE`, `TaskPriority`: `LOW | MEDIUM | HIGH | URGENT`, `labels`, `dueDate`, `position`)
+  - `TaskComment` (`task_comments`)
+  - `TaskActivity` (`task_activities` — logs `CREATED`, `STATUS_CHANGED`, `PRIORITY_CHANGED`, `ASSIGNEE_CHANGED`, `COMMENTED`)
+- `src/modules/projects/` — `GET/POST /api/v1/workspaces/:workspaceId/projects`, `GET/PATCH/DELETE /api/v1/workspaces/:workspaceId/projects/:projectId`
+- `src/modules/tasks/` — `GET/POST /api/v1/workspaces/:workspaceId/projects/:projectId/tasks`, `GET/PATCH/DELETE /api/v1/workspaces/:workspaceId/tasks/:taskId`, `POST /api/v1/workspaces/:workspaceId/tasks/:taskId/comments`
 
 ---
 

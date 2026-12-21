@@ -7,6 +7,8 @@ import { registerJwt } from "./plugins/jwt.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { organizationRoutes } from "./modules/organizations/organizations.routes.js";
 import { workspaceRoutes } from "./modules/workspaces/workspaces.routes.js";
+import { projectRoutes } from "./modules/projects/projects.routes.js";
+import { taskRoutes } from "./modules/tasks/tasks.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -74,6 +76,12 @@ export async function buildApp() {
   await app.register(authRoutes, { prefix: "/api/v1/auth" });
   await app.register(organizationRoutes, { prefix: "/api/v1/organizations" });
   await app.register(workspaceRoutes, { prefix: "/api/v1/workspaces" });
+  await app.register(projectRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/projects",
+  });
+  await app.register(taskRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId",
+  });
 
   return app;
 }
