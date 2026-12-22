@@ -202,3 +202,39 @@ export interface TaskDetailItem extends TaskItem {
   comments: TaskCommentItem[];
   activities: TaskActivityItem[];
 }
+
+export type ChannelType = "PUBLIC" | "PRIVATE" | "DIRECT";
+
+export interface ChannelMemberItem {
+  id: string;
+  channelId: string;
+  userId: string;
+  joinedAt: string;
+  lastReadAt: string | null;
+  user: UserSummary;
+}
+
+export interface ChannelItem {
+  id: string;
+  workspaceId: string;
+  name: string;
+  slug: string | null;
+  type: ChannelType;
+  description: string | null;
+  createdById: string;
+  createdAt: string;
+  members: ChannelMemberItem[];
+  _count?: {
+    messages: number;
+  };
+}
+
+export interface ChatMessageItem {
+  id: string;
+  workspaceId: string;
+  channelId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
+  sender: UserSummary;
+}

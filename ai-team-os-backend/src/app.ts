@@ -4,11 +4,13 @@ import cors from "@fastify/cors";
 import { prisma } from "./config/database.js";
 import { redis } from "./config/redis.js";
 import { registerJwt } from "./plugins/jwt.js";
+import { registerSocketIO } from "./plugins/socket.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { organizationRoutes } from "./modules/organizations/organizations.routes.js";
 import { workspaceRoutes } from "./modules/workspaces/workspaces.routes.js";
 import { projectRoutes } from "./modules/projects/projects.routes.js";
 import { taskRoutes } from "./modules/tasks/tasks.routes.js";
+import { messagingRoutes } from "./modules/messaging/messaging.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -82,6 +84,11 @@ export async function buildApp() {
   await app.register(taskRoutes, {
     prefix: "/api/v1/workspaces/:workspaceId",
   });
+  await app.register(messagingRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/messaging",
+  });
+
+  registerSocketIO(app);
 
   return app;
 }

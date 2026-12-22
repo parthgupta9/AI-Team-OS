@@ -44,6 +44,12 @@ enum TaskPriority {
   URGENT
 }
 
+enum ChannelType {
+  PUBLIC
+  PRIVATE
+  DIRECT
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -60,6 +66,9 @@ model User {
   reportedTasks        Task[]                @relation("TaskReporter")
   taskComments         TaskComment[]         @relation("TaskCommentAuthor")
   taskActivities       TaskActivity[]        @relation("TaskActivityActor")
+  createdChannels      Channel[]             @relation("ChannelCreator")
+  channelMemberships   ChannelMember[]
+  sentMessages         Message[]             @relation("MessageSender")
 
   @@map("users")
 }
@@ -92,6 +101,8 @@ model Workspace {
   invitations  WorkspaceInvitation[]
   projects     Project[]
   tasks        Task[]
+  channels     Channel[]
+  messages     Message[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
@@ -209,4 +220,60 @@ model TaskActivity {
 
   @@index([taskId, createdAt])
   @@map("task_activities")
+}
+
+model Channel {
+  id          String      @id @default(uuid())
+  workspaceId String
+  name        String
+  slug        String?
+  directKey   String?
+  type        ChannelType @default(PUBLIC)
+  description String?
+  createdById String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User            @relation("ChannelCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members   ChannelMember[]
+  messages  Message[]
+
+  @@unique([workspaceId, slug])
+  @@unique([workspaceId, directKey])
+  @@index([workspaceId, type])
+  @@map("channels")
+}
+
+model ChannelMember {
+  id         String    @id @default(uuid())
+  channelId  String
+  userId     String
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime?
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId])
+  @@map("channel_members")
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  workspaceId String
+  channelId   String
+  senderId    String
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender    User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, createdAt])
+  @@index([workspaceId])
+  @@map("messages")
 }

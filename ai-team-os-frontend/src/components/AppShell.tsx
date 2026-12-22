@@ -17,7 +17,6 @@ interface AppShellProps {
 }
 
 const UPCOMING_NAV_ITEMS = [
-  { label: "Team Messaging", phase: "Phase 5" },
   { label: "Docs & Knowledge", phase: "Phase 10" },
   { label: "Meetings", phase: "Phase 11" },
   { label: "AI Assistant", phase: "Phase 8" },
@@ -129,6 +128,19 @@ export function AppShell({
                 }`}
               >
                 <span>Projects &amp; Kanban</span>
+                <span className="text-[10px] opacity-70">Live</span>
+              </Link>
+
+              <Link
+                href={`/workspaces/${selectedWorkspaceId}/messaging`}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                  pathname.includes("/messaging")
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                }`}
+              >
+                <span>Team Messaging</span>
                 <span className="text-[10px] opacity-70">Live</span>
               </Link>
 
