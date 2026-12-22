@@ -57,6 +57,23 @@
 - `/workspaces/[workspaceId]` (`src/app/workspaces/[workspaceId]/page.tsx`) — Workspace view inside `AppShell` with member role management and invitation creation/revocation (`WorkspaceDetailView.tsx`).
 - `/workspaces/[workspaceId]/projects` (`src/app/workspaces/[workspaceId]/projects/page.tsx`) — Workspace projects list & creation (`ProjectsListView.tsx`).
 - `/workspaces/[workspaceId]/projects/[projectId]` (`src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx`) — 5-column Kanban board, task creation, status/priority/assignee updates, comments, and activity history (`ProjectKanbanView.tsx`).
+- `/workspaces/[workspaceId]/messaging` (`src/app/workspaces/[workspaceId]/messaging/page.tsx`) — Real-time channels, direct messages, online presence, typing indicators, and message persistence (`MessagingView.tsx`).
+- `/notifications` (`src/app/notifications/page.tsx`) — Live in-app notifications inbox powered by BullMQ + Socket.IO (`NotificationsView.tsx`).
+
+### Phase 6 — Notifications & Background Jobs (Complete)
+- `prisma/schema.prisma` (migration `20261222101257_add_notifications`): `Notification` (`notifications`, `NotificationType`: `TASK_ASSIGNED | TASK_COMMENTED | WORKSPACE_INVITE | DIRECT_MESSAGE | SYSTEM`).
+- `src/queues/notification.queue.ts` — BullMQ `"notifications"` queue with exponential backoff retries.
+- `src/workers/notification.worker.ts` — BullMQ worker persisting notifications to PostgreSQL, emitting `notification:new` over Socket.IO, and logging email dispatch.
+- `src/modules/notifications/` — `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:notificationId/read`, `POST /api/v1/notifications/read-all`.
+- Wired `enqueueNotification` into `tasks.service.ts` (task assignment & comments).
+
+### Phase 5 — Real-Time Communication (Complete)
+- `prisma/schema.prisma` (migration `20261222100806_add_messaging`):
+  - `Channel` (`channels`, `ChannelType`: `PUBLIC | PRIVATE | DIRECT`, unique `[workspaceId, slug]` and `[workspaceId, directKey]`)
+  - `ChannelMember` (`channel_members`, `lastReadAt`)
+  - `Message` (`messages`)
+- `src/plugins/socket.ts`: Socket.IO server attached to Fastify HTTP server, JWT + Redis revocation auth, `workspace:join`, `channel:join`, `typing:start/stop`, `presence:update`, and `message:new` broadcasts.
+- `src/modules/messaging/`: `GET/POST /api/v1/workspaces/:workspaceId/messaging/channels`, `POST .../channels/direct`, `GET/POST .../channels/:channelId/messages`, `POST .../channels/:channelId/read`.
 
 ### Phase 4 — Project & Task Management (Complete)
 - `prisma/schema.prisma` (migration `20261221143610_add_projects_tasks`):

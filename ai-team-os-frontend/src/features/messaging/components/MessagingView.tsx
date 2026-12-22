@@ -174,11 +174,11 @@ export function MessagingView({ workspaceId }: { workspaceId: string }) {
     const socket = socketRef.current;
 
     socket?.emit("channel:join", { workspaceId, channelId: activeChannelId });
-    setTypingUsers({});
 
     void listChannelMessages(token, workspaceId, activeChannelId)
       .then((res) => {
         if (!active) return;
+        setTypingUsers({});
         setMessages(res.data.messages);
         void markChannelRead(token, workspaceId, activeChannelId).catch(
           () => {},

@@ -1,6 +1,7 @@
 import { Prisma } from "../../generated/prisma/client.js";
 import type { TaskPriority, TaskStatus } from "../../generated/prisma/enums.js";
 import { prisma } from "../../config/database.js";
+import { enqueueNotification } from "../../queues/notification.queue.js";
 import { AppError } from "../../utils/app-error.js";
 import type {
   CreateCommentInput,
@@ -62,13 +63,13 @@ export async function createTask(
     await assertWorkspaceMemberUser(workspaceId, input.assigneeId);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const task = await prisma.$transaction(async (tx) => {
     const maxPos = await tx.task.aggregate({
       where: { workspaceId, projectId, status: input.status },
       _max: { position: true },
     });
 
-    const task = await tx.task.create({
+    const created = await tx.task.create({
       data: {
         workspaceId,
         projectId,
@@ -87,18 +88,31 @@ export async function createTask(
 
     await tx.taskActivity.create({
       data: {
-        taskId: task.id,
+        taskId: created.id,
         actorId: reporterId,
         action: "CREATED",
         metadata: {
-          status: task.status,
-          priority: task.priority,
+          status: created.status,
+          priority: created.priority,
         },
       },
     });
 
-    return task;
+    return created;
   });
+
+  if (task.assigneeId && task.assigneeId !== reporterId) {
+    await enqueueNotification({
+      userId: task.assigneeId,
+      workspaceId,
+      type: "TASK_ASSIGNED",
+      title: "New task assigned",
+      body: `You were assigned to "${task.title}"`,
+      link: `/workspaces/${workspaceId}/projects/${projectId}`,
+    });
+  }
+
+  return task;
 }
 
 export async function listProjectTasks(
@@ -208,7 +222,7 @@ export async function updateTask(
     });
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updatedTask = await prisma.$transaction(async (tx) => {
     const updated = await tx.task.update({
       where: { id: existing.id },
       data: {
@@ -243,6 +257,23 @@ export async function updateTask(
 
     return updated;
   });
+
+  if (
+    input.assigneeId &&
+    input.assigneeId !== existing.assigneeId &&
+    input.assigneeId !== actorId
+  ) {
+    await enqueueNotification({
+      userId: input.assigneeId,
+      workspaceId,
+      type: "TASK_ASSIGNED",
+      title: "Task assigned to you",
+      body: `You were assigned to "${updatedTask.title}"`,
+      link: `/workspaces/${workspaceId}/projects/${updatedTask.projectId}`,
+    });
+  }
+
+  return updatedTask;
 }
 
 export async function deleteTask(workspaceId: string, taskId: string) {
@@ -268,15 +299,21 @@ export async function addTaskComment(
 ) {
   const existing = await prisma.task.findFirst({
     where: { id: taskId, workspaceId },
-    select: { id: true },
+    select: {
+      id: true,
+      title: true,
+      projectId: true,
+      assigneeId: true,
+      reporterId: true,
+    },
   });
 
   if (!existing) {
     throw new AppError("Task not found", 404);
   }
 
-  return prisma.$transaction(async (tx) => {
-    const comment = await tx.taskComment.create({
+  const comment = await prisma.$transaction(async (tx) => {
+    const created = await tx.taskComment.create({
       data: {
         taskId: existing.id,
         authorId,
@@ -292,10 +329,27 @@ export async function addTaskComment(
         taskId: existing.id,
         actorId: authorId,
         action: "COMMENTED",
-        metadata: { commentId: comment.id },
+        metadata: { commentId: created.id },
       },
     });
 
-    return comment;
+    return created;
   });
+
+  const recipients = Array.from(
+    new Set([existing.assigneeId, existing.reporterId].filter(Boolean)),
+  ).filter((id): id is string => Boolean(id) && id !== authorId);
+
+  for (const recipientId of recipients) {
+    await enqueueNotification({
+      userId: recipientId,
+      workspaceId,
+      type: "TASK_COMMENTED",
+      title: `New comment on "${existing.title}"`,
+      body: input.content.slice(0, 140),
+      link: `/workspaces/${workspaceId}/projects/${existing.projectId}`,
+    });
+  }
+
+  return comment;
 }

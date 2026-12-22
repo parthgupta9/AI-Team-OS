@@ -238,3 +238,22 @@ export interface ChatMessageItem {
   createdAt: string;
   sender: UserSummary;
 }
+
+export type NotificationType =
+  | "TASK_ASSIGNED"
+  | "TASK_COMMENTED"
+  | "WORKSPACE_INVITE"
+  | "DIRECT_MESSAGE"
+  | "SYSTEM";
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  workspaceId: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}

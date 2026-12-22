@@ -50,6 +50,14 @@ enum ChannelType {
   DIRECT
 }
 
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_COMMENTED
+  WORKSPACE_INVITE
+  DIRECT_MESSAGE
+  SYSTEM
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -69,6 +77,7 @@ model User {
   createdChannels      Channel[]             @relation("ChannelCreator")
   channelMemberships   ChannelMember[]
   sentMessages         Message[]             @relation("MessageSender")
+  notifications        Notification[]
 
   @@map("users")
 }
@@ -103,6 +112,7 @@ model Workspace {
   tasks        Task[]
   channels     Channel[]
   messages     Message[]
+  notifications Notification[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
@@ -276,4 +286,22 @@ model Message {
   @@index([channelId, createdAt])
   @@index([workspaceId])
   @@map("messages")
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  workspaceId String?
+  type        NotificationType
+  title       String
+  body        String
+  link        String?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
 }

@@ -116,6 +116,19 @@ export function AppShell({
             <span className="text-[10px] opacity-70">Live</span>
           </Link>
 
+          <Link
+            href="/notifications"
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+              pathname === "/notifications"
+                ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                : "text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+            }`}
+          >
+            <span>Notifications</span>
+            <span className="text-[10px] opacity-70">Live</span>
+          </Link>
+
           {selectedWorkspaceId && (
             <>
               <Link

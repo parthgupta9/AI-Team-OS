@@ -11,6 +11,7 @@ import { workspaceRoutes } from "./modules/workspaces/workspaces.routes.js";
 import { projectRoutes } from "./modules/projects/projects.routes.js";
 import { taskRoutes } from "./modules/tasks/tasks.routes.js";
 import { messagingRoutes } from "./modules/messaging/messaging.routes.js";
+import { notificationRoutes } from "./modules/notifications/notifications.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -86,6 +87,9 @@ export async function buildApp() {
   });
   await app.register(messagingRoutes, {
     prefix: "/api/v1/workspaces/:workspaceId/messaging",
+  });
+  await app.register(notificationRoutes, {
+    prefix: "/api/v1/notifications",
   });
 
   registerSocketIO(app);

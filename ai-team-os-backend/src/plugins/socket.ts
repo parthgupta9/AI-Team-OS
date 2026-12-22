@@ -60,6 +60,14 @@ export function emitNewMessage(channelId: string, message: unknown): void {
   ioInstance.to(`channel:${channelId}`).emit("message:new", message);
 }
 
+export function emitUserNotification(
+  userId: string,
+  notification: unknown,
+): void {
+  if (!ioInstance) return;
+  ioInstance.to(`user:${userId}`).emit("notification:new", notification);
+}
+
 export function registerSocketIO(app: FastifyInstance): SocketIOServer {
   const io = new SocketIOServer(app.server, {
     cors: {
@@ -94,34 +102,49 @@ export function registerSocketIO(app: FastifyInstance): SocketIOServer {
 
   io.on("connection", (socket: Socket) => {
     const user = socket.data.user as SocketUser;
+    void socket.join(`user:${user.sub}`);
 
-    socket.on("workspace:join", async (workspaceId: unknown) => {
-      if (typeof workspaceId !== "string") return;
+    socket.on(
+      "workspace:join",
+      async (workspaceId: unknown, ack?: (ok: boolean) => void) => {
+        if (typeof workspaceId !== "string") {
+          ack?.(false);
+          return;
+        }
 
-      const member = await prisma.workspaceMember.findUnique({
-        where: {
-          workspaceId_userId: { workspaceId, userId: user.sub },
-        },
-        select: { id: true },
-      });
+        const member = await prisma.workspaceMember.findUnique({
+          where: {
+            workspaceId_userId: { workspaceId, userId: user.sub },
+          },
+          select: { id: true },
+        });
 
-      if (!member) return;
+        if (!member) {
+          ack?.(false);
+          return;
+        }
 
-      await socket.join(`workspace:${workspaceId}`);
-      addPresence(workspaceId, user.sub, socket.id);
-      io.to(`workspace:${workspaceId}`).emit("presence:update", {
-        workspaceId,
-        onlineUserIds: getOnlineUserIds(workspaceId),
-      });
-    });
+        await socket.join(`workspace:${workspaceId}`);
+        addPresence(workspaceId, user.sub, socket.id);
+        io.to(`workspace:${workspaceId}`).emit("presence:update", {
+          workspaceId,
+          onlineUserIds: getOnlineUserIds(workspaceId),
+        });
+        ack?.(true);
+      },
+    );
 
     socket.on(
       "channel:join",
-      async (payload: { workspaceId?: unknown; channelId?: unknown }) => {
+      async (
+        payload: { workspaceId?: unknown; channelId?: unknown },
+        ack?: (ok: boolean) => void,
+      ) => {
         if (
           typeof payload?.workspaceId !== "string" ||
           typeof payload?.channelId !== "string"
         ) {
+          ack?.(false);
           return;
         }
 
@@ -132,8 +155,9 @@ export function registerSocketIO(app: FastifyInstance): SocketIOServer {
             user.sub,
           );
           await socket.join(`channel:${payload.channelId}`);
+          ack?.(true);
         } catch {
-          // Ignore unauthorized channel join attempts
+          ack?.(false);
         }
       },
     );
