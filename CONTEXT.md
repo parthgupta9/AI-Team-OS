@@ -50,15 +50,19 @@
   - `GET /api/v1/workspaces/:workspaceId/members`, `PATCH /api/v1/workspaces/:workspaceId/members/:memberId`, `DELETE /api/v1/workspaces/:workspaceId/members/:memberId`
   - `GET/POST /api/v1/workspaces/:workspaceId/invitations`, `DELETE /api/v1/workspaces/:workspaceId/invitations/:invitationId`, `POST /api/v1/workspaces/invitations/:token/accept`
 
-### Frontend App (`ai-team-os-frontend/`) (Complete for Phases 1–4)
+### Frontend App (`ai-team-os-frontend/`) (Complete for All Phases)
 - `/` (`src/app/page.tsx`) — SaaS landing page, platform module cards, live API/PostgreSQL/Redis status (`SystemStatusBadge.tsx`).
 - `/register` (`src/app/register/page.tsx`) & `/login` (`src/app/login/page.tsx`) — Dedicated auth pages using `AuthShell.tsx`.
 - `/dashboard` (`src/app/dashboard/page.tsx`) — App shell with persistent sidebar (`AppShell.tsx`), workspace switcher, summary cards, organization/workspace creator, and invite acceptance (`WorkspaceHub.tsx`).
+- `/notifications` (`src/app/notifications/page.tsx`) — Live in-app notifications inbox powered by BullMQ + Socket.IO (`NotificationsView.tsx`).
 - `/workspaces/[workspaceId]` (`src/app/workspaces/[workspaceId]/page.tsx`) — Workspace view inside `AppShell` with member role management and invitation creation/revocation (`WorkspaceDetailView.tsx`).
 - `/workspaces/[workspaceId]/projects` (`src/app/workspaces/[workspaceId]/projects/page.tsx`) — Workspace projects list & creation (`ProjectsListView.tsx`).
 - `/workspaces/[workspaceId]/projects/[projectId]` (`src/app/workspaces/[workspaceId]/projects/[projectId]/page.tsx`) — 5-column Kanban board, task creation, status/priority/assignee updates, comments, and activity history (`ProjectKanbanView.tsx`).
 - `/workspaces/[workspaceId]/messaging` (`src/app/workspaces/[workspaceId]/messaging/page.tsx`) — Real-time channels, direct messages, online presence, typing indicators, and message persistence (`MessagingView.tsx`).
-- `/notifications` (`src/app/notifications/page.tsx`) — Live in-app notifications inbox powered by BullMQ + Socket.IO (`NotificationsView.tsx`).
+- `/workspaces/[workspaceId]/documents` (`src/app/workspaces/[workspaceId]/documents/page.tsx`) — Knowledge documents & citation-grounded RAG Q&A (`DocumentsView.tsx`).
+- `/workspaces/[workspaceId]/meetings` (`src/app/workspaces/[workspaceId]/meetings/page.tsx`) — Meeting rooms, notes, AI summaries & action-item extraction (`MeetingsView.tsx`).
+- `/workspaces/[workspaceId]/ai` (`src/app/workspaces/[workspaceId]/ai/page.tsx`) — Workspace-aware AI Assistant with tool calling (`AiAssistantView.tsx`).
+- `/workspaces/[workspaceId]/workflows` (`src/app/workspaces/[workspaceId]/workflows/page.tsx`) — AI Agents with human-in-the-loop approval & event-driven workflows (`WorkflowsView.tsx`).
 
 ### Phase 6 — Notifications & Background Jobs (Complete)
 - `prisma/schema.prisma` (migration `20261222101257_add_notifications`): `Notification` (`notifications`, `NotificationType`: `TASK_ASSIGNED | TASK_COMMENTED | WORKSPACE_INVITE | DIRECT_MESSAGE | SYSTEM`).
@@ -112,15 +116,10 @@
 
 ---
 
-## 4. Upcoming Roadmap
-
-- **Phase 4:** Project & Task Management (Projects, Tasks, Statuses/Kanban, Assignments, Priorities, Due Dates, Comments, Activity History)
-- **Phase 5:** Real-Time Communication (Socket.IO, Channels, DMs, Presence, Redis Adapter)
-- **Phase 6:** Notifications & Background Jobs (BullMQ, Workers, Email/In-App Notifications)
-- **Phase 7:** Full Frontend Integration Polish
-- **Phase 8:** AI Integration (LLM APIs, Structured Outputs, Tool Calling, Streaming)
-- **Phase 9:** AI Agents & LangGraph.js (Graph Execution, Human-in-the-Loop Approvals)
-- **Phase 10:** Knowledge Management & RAG (S3, Chunking, Embeddings, `pgvector`)
-- **Phase 11:** Meetings & Collaboration (LiveKit, Transcription, AI Action Items)
-- **Phase 12:** Workflow Automation
-- **Phase 13:** Production Readiness & AWS/Docker Deployment
+### Phases 8–13 — AI Assistant, Agents, RAG, Meetings, Workflows & Docker (Complete)
+- Migration `20261222102254_add_ai_docs_meetings_workflows`: `AiConversation`, `AiMessage`, `AgentRun`, `Document`, `DocumentChunk`, `Meeting`, `Workflow`, `WorkflowExecution`.
+- `src/modules/ai/` — OpenAI/Anthropic + local-fallback LLM client (`llm.client.ts`), workspace-aware AI Assistant, and `TASK_PLANNER` / `PROJECT_MANAGER` / `RESEARCH_AGENT` with human-in-the-loop approval.
+- `src/modules/documents/` — Document indexing, chunking, vector similarity retrieval, and citation-grounded RAG Q&A.
+- `src/modules/meetings/` — Meeting rooms, notes, and AI summary + action-item extraction.
+- `src/modules/workflows/` — Event-driven workflows (auto-triggered on `TASK_MOVED_TO_REVIEW` in `tasks.service.ts`) + execution logs.
+- Production `Dockerfile` added for both `ai-team-os-backend/` and `ai-team-os-frontend/`.

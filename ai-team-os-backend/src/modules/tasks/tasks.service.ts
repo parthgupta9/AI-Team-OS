@@ -2,6 +2,7 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { TaskPriority, TaskStatus } from "../../generated/prisma/enums.js";
 import { prisma } from "../../config/database.js";
 import { enqueueNotification } from "../../queues/notification.queue.js";
+import { dispatchWorkspaceWorkflows } from "../workflows/workflows.service.js";
 import { AppError } from "../../utils/app-error.js";
 import type {
   CreateCommentInput,
@@ -270,6 +271,17 @@ export async function updateTask(
       title: "Task assigned to you",
       body: `You were assigned to "${updatedTask.title}"`,
       link: `/workspaces/${workspaceId}/projects/${updatedTask.projectId}`,
+    });
+  }
+
+  if (
+    input.status === "IN_REVIEW" &&
+    existing.status !== "IN_REVIEW"
+  ) {
+    await dispatchWorkspaceWorkflows(workspaceId, "TASK_MOVED_TO_REVIEW", {
+      taskId: updatedTask.id,
+      taskTitle: updatedTask.title,
+      projectId: updatedTask.projectId,
     });
   }
 

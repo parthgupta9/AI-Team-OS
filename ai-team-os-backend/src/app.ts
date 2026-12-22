@@ -12,6 +12,10 @@ import { projectRoutes } from "./modules/projects/projects.routes.js";
 import { taskRoutes } from "./modules/tasks/tasks.routes.js";
 import { messagingRoutes } from "./modules/messaging/messaging.routes.js";
 import { notificationRoutes } from "./modules/notifications/notifications.routes.js";
+import { documentRoutes } from "./modules/documents/documents.routes.js";
+import { aiRoutes } from "./modules/ai/ai.routes.js";
+import { meetingRoutes } from "./modules/meetings/meetings.routes.js";
+import { workflowRoutes } from "./modules/workflows/workflows.routes.js";
 
 export async function buildApp() {
   const app = Fastify({
@@ -90,6 +94,18 @@ export async function buildApp() {
   });
   await app.register(notificationRoutes, {
     prefix: "/api/v1/notifications",
+  });
+  await app.register(documentRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/documents",
+  });
+  await app.register(aiRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/ai",
+  });
+  await app.register(meetingRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/meetings",
+  });
+  await app.register(workflowRoutes, {
+    prefix: "/api/v1/workspaces/:workspaceId/workflows",
   });
 
   registerSocketIO(app);

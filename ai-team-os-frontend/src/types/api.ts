@@ -257,3 +257,94 @@ export interface NotificationItem {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface DocumentItem {
+  id: string;
+  workspaceId: string;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author: UserSummary;
+  _count?: { chunks: number };
+}
+
+export interface RagCitationItem {
+  documentId: string;
+  documentTitle: string;
+  chunkIndex: number;
+  excerpt: string;
+  score: number;
+}
+
+export interface AiConversationItem {
+  id: string;
+  workspaceId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiMessageItem {
+  id: string;
+  conversationId: string;
+  role: string;
+  content: string;
+  toolCalls?: Array<{ tool: string; summary: string }> | null;
+  createdAt: string;
+}
+
+export interface AgentRunItem {
+  id: string;
+  workspaceId: string;
+  agentType: string;
+  goal: string;
+  status: "PENDING_APPROVAL" | "COMPLETED" | "FAILED";
+  steps: Array<{ node: string; status: string; detail: string }>;
+  proposal: {
+    projectId?: string;
+    tasks?: Array<{ title: string; priority: string; status: string }>;
+  } | null;
+  result: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface MeetingItem {
+  id: string;
+  workspaceId: string;
+  title: string;
+  description: string | null;
+  roomName: string;
+  status: "SCHEDULED" | "LIVE" | "ENDED";
+  scheduledAt: string | null;
+  notes: string | null;
+  aiSummary: string | null;
+  actionItems: string[];
+  createdAt: string;
+  createdBy: UserSummary;
+}
+
+export interface WorkflowItem {
+  id: string;
+  workspaceId: string;
+  name: string;
+  trigger: "TASK_MOVED_TO_REVIEW" | "TASK_CREATED" | "MANUAL";
+  action: "AI_REVIEW_CHECKLIST" | "NOTIFY_OWNER" | "SYSTEM_LOG";
+  isActive: boolean;
+  createdAt: string;
+  _count?: { executions: number };
+}
+
+export interface WorkflowExecutionItem {
+  id: string;
+  workflowId: string;
+  status: string;
+  output: Record<string, unknown> | null;
+  createdAt: string;
+  workflow: {
+    id: string;
+    name: string;
+    trigger: string;
+    action: string;
+  };
+}
