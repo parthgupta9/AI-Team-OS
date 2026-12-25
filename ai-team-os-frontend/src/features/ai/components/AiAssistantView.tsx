@@ -219,9 +219,35 @@ export function AiAssistantView({ workspaceId }: { workspaceId: string }) {
         <div className="md:col-span-8 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex flex-col">
           <div className="flex-1 overflow-y-auto p-5 space-y-4 max-h-[420px]">
             {messages.length === 0 ? (
-              <p className="text-sm text-zinc-500 text-center py-12">
-                Ask about your workspace projects, tasks, or knowledge docs.
-              </p>
+              <div className="py-8 max-w-md mx-auto text-center space-y-4">
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold">
+                    Your workspace-aware AI copilot
+                  </h3>
+                  <p className="text-xs text-zinc-500 leading-relaxed">
+                    Unlike a generic chatbot, this assistant automatically reads
+                    your live <strong>projects, tasks, channels</strong>, and{" "}
+                    <strong>indexed knowledge docs</strong> before answering
+                    with Gemini.
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {[
+                    "Summarize our active projects and tasks",
+                    "What are our highest priority tasks right now?",
+                    "Search our docs for deployment or email setup",
+                  ].map((starter) => (
+                    <button
+                      key={starter}
+                      type="button"
+                      onClick={() => setPrompt(starter)}
+                      className="rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs text-zinc-600 dark:text-zinc-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                    >
+                      {starter}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : (
               messages.map((m) => (
                 <div

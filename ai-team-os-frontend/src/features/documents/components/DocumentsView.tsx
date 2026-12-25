@@ -162,6 +162,35 @@ export function DocumentsView({ workspaceId }: { workspaceId: string }) {
           </div>
         )}
 
+        <div className="rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-5 flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <h2 className="text-sm font-semibold text-indigo-800 dark:text-indigo-200">
+              How Docs &amp; RAG Help Your Team
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+              Save company runbooks, onboarding guides, or specs on the right.
+              We split them into searchable chunks with embeddings. When you ask
+              a question below, Gemini retrieves the most relevant chunks and
+              answers strictly from your team&apos;s documents with numbered
+              citations.
+            </p>
+          </div>
+          {workspace.role !== "GUEST" && documents.length === 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTitle("Deployment & Local Dev Runbook");
+                setContent(
+                  "AI Team OS runs PostgreSQL 16 on port 5432, Redis 7 on port 6379, MinIO S3 on port 9000 (console 9001), and Mailpit SMTP on port 1025 (web inbox http://localhost:8025).\n\nWorkspace invitations are emailed automatically via Mailpit in development and contain a direct /dashboard?invite=<token> link.",
+                );
+              }}
+              className="rounded-lg border border-indigo-500/30 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 cursor-pointer"
+            >
+              Fill sample doc
+            </button>
+          )}
+        </div>
+
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4">
           <h2 className="font-semibold text-base">
             Ask Knowledge Base (RAG Search + Citations)
@@ -178,11 +207,28 @@ export function DocumentsView({ workspaceId }: { workspaceId: string }) {
             <button
               type="submit"
               disabled={querying}
-              className="rounded-lg bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 disabled:opacity-50 cursor-pointer"
+              className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 cursor-pointer"
             >
               {querying ? "Searching..." : "Ask RAG"}
             </button>
           </form>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              "Where can I view invitation emails?",
+              "Which port does PostgreSQL run on?",
+              "Summarize our key workspace guidelines",
+            ].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setRagQuery(sample)}
+                className="rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1 text-[11px] text-zinc-600 dark:text-zinc-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
 
           {ragAnswer && (
             <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 p-4 space-y-3">

@@ -125,8 +125,16 @@ export function RegisterForm() {
       </div>
 
       {errorMessage && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
-          {errorMessage}
+        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300 space-y-1">
+          <p>{errorMessage}</p>
+          {errorMessage.toLowerCase().includes("already exists") && (
+            <Link
+              href="/login"
+              className="inline-block text-xs font-medium underline underline-offset-4"
+            >
+              Sign in with this email instead →
+            </Link>
+          )}
         </div>
       )}
 

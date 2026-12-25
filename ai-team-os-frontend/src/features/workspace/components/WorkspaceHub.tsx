@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError } from "@/lib/api-client";
 import { getAccessToken } from "@/lib/auth-storage";
 import {
@@ -24,6 +24,16 @@ export function WorkspaceHub({ workspaces, onChanged }: WorkspaceHubProps) {
   const [inviteToken, setInviteToken] = useState("");
   const [accepting, setAccepting] = useState(false);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tokenFromUrl = params.get("invite");
+    if (tokenFromUrl) {
+      queueMicrotask(() => {
+        setInviteToken(tokenFromUrl);
+      });
+    }
+  }, []);
 
   async function handleCreateOrg(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

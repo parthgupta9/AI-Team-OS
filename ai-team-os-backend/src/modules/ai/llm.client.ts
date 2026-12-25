@@ -19,7 +19,7 @@ export async function generateLlmCompletion(
 
   if (geminiKey && geminiKey.length > 10) {
     const model =
-      options.model ?? process.env.GEMINI_MODEL?.trim() ?? "gemini-2.0-flash";
+      options.model ?? process.env.GEMINI_MODEL?.trim() ?? "gemini-2.5-flash";
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -157,7 +157,7 @@ export async function generateGeminiEmbedding(
   }
 
   const model =
-    process.env.GEMINI_EMBEDDING_MODEL?.trim() ?? "text-embedding-004";
+    process.env.GEMINI_EMBEDDING_MODEL?.trim() ?? "gemini-embedding-001";
 
   try {
     const response = await fetch(

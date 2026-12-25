@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { WorkspaceRole } from "../../generated/prisma/enums.js";
 import { prisma } from "../../config/database.js";
+import { sendEmail } from "../../config/mailer.js";
+import { enqueueNotification } from "../../queues/notification.queue.js";
 import { AppError } from "../../utils/app-error.js";
 import { toSlug } from "../../utils/slug.js";
 import { WORKSPACE_ROLE_PRIORITY } from "../../middleware/require-workspace-role.js";
@@ -350,7 +352,7 @@ export async function createWorkspaceInvitation(
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + INVITATION_EXPIRY_DAYS);
 
-  return prisma.workspaceInvitation.create({
+  const invitation = await prisma.workspaceInvitation.create({
     data: {
       workspaceId,
       email: input.email,
@@ -360,6 +362,14 @@ export async function createWorkspaceInvitation(
       expiresAt,
     },
     include: {
+      workspace: {
+        select: {
+          name: true,
+          organization: {
+            select: { name: true },
+          },
+        },
+      },
       invitedBy: {
         select: {
           id: true,
@@ -369,6 +379,67 @@ export async function createWorkspaceInvitation(
       },
     },
   });
+
+  const frontendUrl =
+    process.env.FRONTEND_URL ??
+    process.env.CORS_ORIGIN?.split(",")[0]?.trim() ??
+    "http://localhost:3000";
+  const inviteLink = `${frontendUrl}/dashboard?invite=${invitation.token}`;
+
+  try {
+    await sendEmail({
+      to: invitation.email,
+      subject: `You're invited to join ${invitation.workspace.name} on AI Team OS`,
+      text: [
+        `${invitation.invitedBy.name} invited you to join the "${invitation.workspace.name}" workspace (${invitation.workspace.organization.name}) as ${invitation.role}.`,
+        "",
+        `Accept your invitation here: ${inviteLink}`,
+        `Or paste this token on your Dashboard: ${invitation.token}`,
+        "",
+        `This invitation expires on ${expiresAt.toDateString()}.`,
+      ].join("\n"),
+      html: `
+        <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e4e4e7; border-radius: 12px;">
+          <h2 style="margin: 0 0 12px; color: #09090b;">You're invited to AI Team OS</h2>
+          <p style="color: #3f3f46; line-height: 1.5;">
+            <strong>${invitation.invitedBy.name}</strong> invited you to join
+            <strong>${invitation.workspace.name}</strong> (${invitation.workspace.organization.name})
+            as <strong>${invitation.role}</strong>.
+          </p>
+          <p style="margin: 24px 0;">
+            <a href="${inviteLink}" style="display: inline-block; background: #09090b; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
+              Accept Invitation
+            </a>
+          </p>
+          <p style="font-size: 12px; color: #71717a;">
+            Or paste this token on your dashboard:<br />
+            <code style="background: #f4f4f5; padding: 4px 6px; border-radius: 4px;">${invitation.token}</code>
+          </p>
+          <p style="font-size: 12px; color: #a1a1aa; margin-top: 20px;">
+            Expires on ${expiresAt.toDateString()}.
+          </p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error(
+      "Failed to send workspace invitation email:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+
+  if (existingUser) {
+    await enqueueNotification({
+      userId: existingUser.id,
+      workspaceId,
+      type: "WORKSPACE_INVITE",
+      title: `Invited to ${invitation.workspace.name}`,
+      body: `${invitation.invitedBy.name} invited you as ${invitation.role}.`,
+      link: `/dashboard?invite=${invitation.token}`,
+    });
+  }
+
+  return invitation;
 }
 
 export async function listWorkspaceInvitations(workspaceId: string) {
