@@ -11,33 +11,38 @@ const PLATFORM_PILLARS = [
   },
   {
     title: "Projects & Kanban",
-    status: "Phase 4",
+    status: "Live",
     description:
-      "Sprint boards, task assignments, priorities, due dates, comments, and activity history.",
+      "5-column Kanban boards, task assignments, priorities, comments, and automatic activity history.",
+    href: "/dashboard",
   },
   {
     title: "Real-Time Messaging",
-    status: "Phase 5",
+    status: "Live",
     description:
-      "Workspace channels, direct messages, typing indicators, presence, and file attachments.",
+      "Socket.IO workspace channels, direct messages, typing indicators, presence, and read receipts.",
+    href: "/dashboard",
   },
   {
     title: "Knowledge & RAG",
-    status: "Phase 10",
+    status: "Live",
     description:
-      "Collaborative docs, S3 uploads, pgvector semantic search, and grounded AI answers with citations.",
+      "Workspace knowledge docs, semantic chunking, similarity search, and citation-grounded Q&A.",
+    href: "/dashboard",
   },
   {
     title: "Meetings & Summaries",
-    status: "Phase 11",
+    status: "Live",
     description:
-      "LiveKit audio/video rooms with automatic meeting notes and action-item extraction.",
+      "Scheduled meeting rooms with notes, AI summaries, and automatic action-item extraction.",
+    href: "/dashboard",
   },
   {
     title: "AI Agents & Workflows",
-    status: "Phase 8–12",
+    status: "Live",
     description:
-      "LangGraph-powered agents and event-driven automations with human-in-the-loop approvals.",
+      "Workspace-aware AI assistant, human-in-the-loop agents, and event-driven workflow automations.",
+    href: "/dashboard",
   },
 ];
 
@@ -108,7 +113,7 @@ export default function HomePage() {
                 Platform Modules
               </h2>
               <span className="text-xs text-zinc-500">
-                Built incrementally · Phases 1–3 live
+                Core MVP complete · All modules live
               </span>
             </div>
 

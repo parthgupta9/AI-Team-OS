@@ -1,5 +1,6 @@
 import { Worker, type Job } from "bullmq";
 import { prisma } from "../config/database.js";
+import { sendEmail as sendSmtpEmail } from "../config/mailer.js";
 import { emitUserNotification } from "../plugins/socket.js";
 import {
   bullConnectionOptions,
@@ -28,10 +29,11 @@ export async function processNotificationJob(
   emitUserNotification(userId, notification);
 
   if (sendEmail && emailTo) {
-    // Development email dispatch log (swap with SES/Resend in Phase 13)
-    console.info(
-      `[EmailWorker] To=${emailTo} Subject="${title}" Body="${body}"`,
-    );
+    await sendSmtpEmail({
+      to: emailTo,
+      subject: title,
+      text: body,
+    });
   }
 }
 

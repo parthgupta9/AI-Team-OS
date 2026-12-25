@@ -2,10 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { io } from "socket.io-client";
 import { clearAccessToken, getAccessToken } from "@/lib/auth-storage";
 import { logoutUser } from "@/services/auth.service";
+import { listNotifications } from "@/services/notification.service";
 import type { PublicUser, WorkspaceSummary } from "@/types/api";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 interface AppShellProps {
   user: PublicUser;
@@ -28,8 +33,33 @@ export function AppShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const selectedWorkspaceId = activeWorkspaceId ?? workspaces[0]?.id;
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+
+    let active = true;
+    void listNotifications(token)
+      .then((res) => {
+        if (active) setUnreadCount(res.data.unreadCount);
+      })
+      .catch(() => {
+        // Ignore badge fetch errors when offline
+      });
+
+    const socket = io(API_BASE_URL, { auth: { token } });
+    socket.on("notification:new", () => {
+      if (active) setUnreadCount((count) => count + 1);
+    });
+
+    return () => {
+      active = false;
+      socket.disconnect();
+    };
+  }, [pathname]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -117,6 +147,11 @@ export function AppShell({
             className={navLinkClass(pathname === "/notifications")}
           >
             <span>Notifications</span>
+            {unreadCount > 0 && (
+              <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
           </Link>
 
           {selectedWorkspaceId && (

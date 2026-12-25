@@ -1,6 +1,9 @@
 import { prisma } from "../../config/database.js";
 import { AppError } from "../../utils/app-error.js";
-import { generateLlmCompletion } from "../ai/llm.client.js";
+import {
+  generateGeminiEmbedding,
+  generateLlmCompletion,
+} from "../ai/llm.client.js";
 import type {
   CreateDocumentInput,
   UpdateDocumentInput,
@@ -60,10 +63,15 @@ export function embedText(text: string): number[] {
   return vec.map((v) => v / norm);
 }
 
+async function computeEmbedding(text: string): Promise<number[]> {
+  const geminiVec = await generateGeminiEmbedding(text);
+  return geminiVec ?? embedText(text);
+}
+
 function cosineSimilarity(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
+  if (a.length !== b.length) return 0;
   let dot = 0;
-  for (let i = 0; i < len; i++) {
+  for (let i = 0; i < a.length; i++) {
     dot += a[i] * b[i];
   }
   return dot;
@@ -81,6 +89,7 @@ export async function createDocument(
   input: CreateDocumentInput,
 ) {
   const chunks = chunkText(input.content);
+  const embeddings = await Promise.all(chunks.map((c) => computeEmbedding(c)));
 
   return prisma.$transaction(async (tx) => {
     const doc = await tx.document.create({
@@ -102,7 +111,7 @@ export async function createDocument(
         workspaceId,
         chunkIndex: index,
         content: chunk,
-        embedding: embedText(chunk),
+        embedding: embeddings[index],
       })),
     });
 
@@ -150,6 +159,12 @@ export async function updateDocument(
     throw new AppError("Document not found", 404);
   }
 
+  const chunks =
+    input.content !== undefined ? chunkText(input.content) : null;
+  const embeddings = chunks
+    ? await Promise.all(chunks.map((c) => computeEmbedding(c)))
+    : null;
+
   return prisma.$transaction(async (tx) => {
     const updated = await tx.document.update({
       where: { id: existing.id },
@@ -163,18 +178,17 @@ export async function updateDocument(
       },
     });
 
-    if (input.content !== undefined) {
+    if (chunks && embeddings) {
       await tx.documentChunk.deleteMany({
         where: { documentId: existing.id },
       });
-      const chunks = chunkText(input.content);
       await tx.documentChunk.createMany({
         data: chunks.map((chunk, index) => ({
           documentId: existing.id,
           workspaceId,
           chunkIndex: index,
           content: chunk,
-          embedding: embedText(chunk),
+          embedding: embeddings[index],
         })),
       });
     }
@@ -218,7 +232,7 @@ export async function queryDocumentsWithRag(
     };
   }
 
-  const queryVec = embedText(query);
+  const queryVec = await computeEmbedding(query);
   const queryTerms = query
     .toLowerCase()
     .split(/\s+/)

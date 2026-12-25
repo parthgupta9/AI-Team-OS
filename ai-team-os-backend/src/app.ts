@@ -23,10 +23,44 @@ export async function buildApp() {
   });
 
   // Register plugins
+  const corsOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+    : true;
+
   await app.register(cors, {
-    origin: true,
+    origin: corsOrigins,
+    credentials: true,
   });
   await registerJwt(app);
+
+  // Global 404 handler
+  app.setNotFoundHandler((request, reply) => {
+    return reply.status(404).send({
+      success: false,
+      message: `Route ${request.method} ${request.url} not found`,
+    });
+  });
+
+  // Global error handler
+  app.setErrorHandler((error, request, reply) => {
+    const err = error as { statusCode?: number; message?: string };
+    const statusCode =
+      typeof err.statusCode === "number" && err.statusCode >= 400
+        ? err.statusCode
+        : 500;
+
+    if (statusCode >= 500) {
+      request.log.error(error, "Unhandled server error");
+    }
+
+    return reply.status(statusCode).send({
+      success: false,
+      message:
+        statusCode >= 500
+          ? "Internal server error"
+          : (err.message ?? "Request failed"),
+    });
+  });
 
   // Health check
   app.get("/health", async () => {

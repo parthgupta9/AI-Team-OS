@@ -13,6 +13,8 @@
 - **Local Infrastructure (`ai-team-os-backend/docker-compose.yml`):**
   - PostgreSQL 16 (`ai-team-os-postgres`, `127.0.0.1:5432`, db `ai_team_os`)
   - Redis 7 (`ai-team-os-redis`, `127.0.0.1:6379`, AOF enabled)
+  - MinIO (`ai-team-os-minio`, S3 API `127.0.0.1:9000`, console `127.0.0.1:9001`)
+  - Mailpit (`ai-team-os-mailpit`, SMTP `127.0.0.1:1025`, web inbox `127.0.0.1:8025`)
 
 ---
 
@@ -118,8 +120,15 @@
 
 ### Phases 8–13 — AI Assistant, Agents, RAG, Meetings, Workflows & Docker (Complete)
 - Migration `20261222102254_add_ai_docs_meetings_workflows`: `AiConversation`, `AiMessage`, `AgentRun`, `Document`, `DocumentChunk`, `Meeting`, `Workflow`, `WorkflowExecution`.
-- `src/modules/ai/` — OpenAI/Anthropic + local-fallback LLM client (`llm.client.ts`), workspace-aware AI Assistant, and `TASK_PLANNER` / `PROJECT_MANAGER` / `RESEARCH_AGENT` with human-in-the-loop approval.
+- `src/modules/ai/` — Google Gemini (`GEMINI_API_KEY`, `gemini-2.0-flash` + `text-embedding-004` embeddings), OpenAI/Anthropic + local-fallback LLM client (`llm.client.ts`), workspace-aware AI Assistant, and `TASK_PLANNER` / `PROJECT_MANAGER` / `RESEARCH_AGENT` with human-in-the-loop approval.
+- `src/config/storage.ts` — S3-compatible client wired to local MinIO (`http://localhost:9000`).
+- `src/config/mailer.ts` — SMTP mailer (`nodemailer`) wired to local Mailpit (`localhost:1025`, inbox at `http://localhost:8025`).
 - `src/modules/documents/` — Document indexing, chunking, vector similarity retrieval, and citation-grounded RAG Q&A.
 - `src/modules/meetings/` — Meeting rooms, notes, and AI summary + action-item extraction.
 - `src/modules/workflows/` — Event-driven workflows (auto-triggered on `TASK_MOVED_TO_REVIEW` in `tasks.service.ts`) + execution logs.
 - Production `Dockerfile` added for both `ai-team-os-backend/` and `ai-team-os-frontend/`.
+- Root `docker-compose.prod.yml` (runs Postgres, Redis, backend with `prisma migrate deploy`, and frontend).
+- `.github/workflows/ci.yml` (runs backend typecheck/build and frontend typecheck/lint on `main`).
+- Global Fastify 404/error handlers and configurable `CORS_ORIGIN` in `src/app.ts`.
+- `TASK_CREATED` workflow trigger wired in `src/modules/tasks/tasks.service.ts`.
+- Live unread notification badge count in `AppShell.tsx` and all landing page badges updated to `Live`.

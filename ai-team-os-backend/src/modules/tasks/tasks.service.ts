@@ -113,6 +113,12 @@ export async function createTask(
     });
   }
 
+  await dispatchWorkspaceWorkflows(workspaceId, "TASK_CREATED", {
+    taskId: task.id,
+    taskTitle: task.title,
+    projectId: task.projectId,
+  });
+
   return task;
 }
 
