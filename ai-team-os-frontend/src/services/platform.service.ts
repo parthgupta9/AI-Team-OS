@@ -184,6 +184,39 @@ export function summarizeMeeting(
   );
 }
 
+export function updateMeeting(
+  token: string,
+  workspaceId: string,
+  meetingId: string,
+  payload: {
+    title?: string;
+    status?: "SCHEDULED" | "LIVE" | "ENDED";
+    notes?: string | null;
+  },
+): Promise<ApiSuccess<{ meeting: MeetingItem }>> {
+  return apiFetch(`/api/v1/workspaces/${workspaceId}/meetings/${meetingId}`, {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMeetingJoinToken(
+  token: string,
+  workspaceId: string,
+  meetingId: string,
+): Promise<
+  ApiSuccess<{ token: string; serverUrl: string; roomName: string }>
+> {
+  return apiFetch(
+    `/api/v1/workspaces/${workspaceId}/meetings/${meetingId}/token`,
+    {
+      method: "POST",
+      token,
+    },
+  );
+}
+
 // Workflows
 export function listWorkflows(
   token: string,

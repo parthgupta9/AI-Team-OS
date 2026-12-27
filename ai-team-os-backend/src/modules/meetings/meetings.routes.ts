@@ -3,6 +3,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { requireWorkspaceRole } from "../../middleware/require-workspace-role.js";
 import {
   createMeetingController,
+  createMeetingTokenController,
   listMeetingsController,
   summarizeMeetingController,
   updateMeetingController,
@@ -30,5 +31,10 @@ export async function meetingRoutes(app: FastifyInstance) {
     "/:meetingId/summarize",
     { preHandler: [requireWorkspaceRole("MEMBER")] },
     summarizeMeetingController,
+  );
+  app.post(
+    "/:meetingId/token",
+    { preHandler: [requireWorkspaceRole("GUEST")] },
+    createMeetingTokenController,
   );
 }

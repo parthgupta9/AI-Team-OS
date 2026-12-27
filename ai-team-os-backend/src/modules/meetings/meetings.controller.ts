@@ -7,6 +7,7 @@ import {
 } from "./meetings.schema.js";
 import {
   createMeeting,
+  createMeetingJoinToken,
   listWorkspaceMeetings,
   summarizeMeeting,
   updateMeeting,
@@ -138,5 +139,33 @@ export async function summarizeMeetingController(
     });
   } catch (error) {
     return handleError(error, request, reply, "Error summarizing meeting");
+  }
+}
+
+export async function createMeetingTokenController(
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  const params = request.params as { meetingId?: string };
+  if (!params.meetingId || !uuidSchema.safeParse(params.meetingId).success) {
+    return reply.status(400).send({
+      success: false,
+      message: "Valid meetingId parameter is required",
+    });
+  }
+
+  try {
+    const member = request.workspaceMember!;
+    const joinInfo = await createMeetingJoinToken(
+      member.workspaceId,
+      params.meetingId,
+      member.userId,
+    );
+    return reply.status(200).send({
+      success: true,
+      data: joinInfo,
+    });
+  } catch (error) {
+    return handleError(error, request, reply, "Error issuing meeting token");
   }
 }
