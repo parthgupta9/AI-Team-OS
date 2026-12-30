@@ -93,6 +93,7 @@ async function runSingleWorkflow(
     workspaceId: string;
     createdById: string;
     name: string;
+    trigger: WorkflowTrigger;
     action: "AI_REVIEW_CHECKLIST" | "NOTIFY_OWNER" | "SYSTEM_LOG";
   },
   payload: Record<string, unknown>,
@@ -112,12 +113,27 @@ async function runSingleWorkflow(
       ],
     };
   } else if (workflow.action === "NOTIFY_OWNER") {
+    const taskTitle =
+      typeof payload.taskTitle === "string" ? payload.taskTitle.trim() : "";
+    const notificationBody =
+      payload.manual === true
+        ? "This workflow was run manually."
+        : workflow.trigger === "TASK_CREATED"
+          ? taskTitle
+            ? `New task created: "${taskTitle}".`
+            : "A new task was created."
+          : workflow.trigger === "TASK_MOVED_TO_REVIEW"
+            ? taskTitle
+              ? `Task moved to review: "${taskTitle}".`
+              : "A task moved to review."
+            : "Workflow triggered.";
+
     await enqueueNotification({
       userId: workflow.createdById,
       workspaceId: workflow.workspaceId,
       type: "SYSTEM",
       title: `Workflow "${workflow.name}" triggered`,
-      body: `Event payload: ${JSON.stringify(payload).slice(0, 140)}`,
+      body: notificationBody,
     });
     output = { notifiedUserId: workflow.createdById };
   }
